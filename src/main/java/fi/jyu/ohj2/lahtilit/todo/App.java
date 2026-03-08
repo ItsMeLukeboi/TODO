@@ -16,6 +16,8 @@ public class App extends Application {
 
         stage.setScene(scene);
         stage.setTitle("MyApp");
+        stage.setMinWidth(400);
+        stage.setMaxHeight(400);
         stage.show();
     }
 
