@@ -1,16 +1,16 @@
 package fi.jyu.ohj2.lahtilit.todo;
 
 import fi.jyu.ohj2.lahtilit.todo.data.Tehtava;
+import javafx.beans.Observable;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
+import javafx.scene.control.cell.CheckBoxTableCell;
 import javafx.scene.layout.VBox;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -19,10 +19,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.ResourceBundle;
+import java.util.*;
 
 public class MainController implements Initializable {
     @FXML
@@ -30,48 +27,49 @@ public class MainController implements Initializable {
     @FXML
     private Button lisaaTehtavaPainike;
     @FXML
-    private VBox tekematta;
+    private TableView<Tehtava> tehtavaTaulu;
     @FXML
-    private VBox tehdyt;
+    private Button poistavalittuPainike;
 
-    private ObservableList<Tehtava> tehtavat = FXCollections.observableArrayList();
+    private ObservableList<Tehtava> tehtavat = FXCollections.observableArrayList(
+            tehtava -> new Observable[] {
+                    tehtava.tehtyProperty()
+            }
+    );
 
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
         tehtavat.addListener((ListChangeListener<Tehtava>) change -> {
-            paivitaNakyma();
             tallena();
         });
+
+        SortedList<Tehtava> tehtavatlajiteltu = tehtavat.sorted(Comparator.comparing(Tehtava ::isTehty));
+        tehtavaTaulu.setItems(tehtavatlajiteltu);
+        tehtavaTaulu.setEditable(true);
+
+
+        TableColumn<Tehtava, Boolean> tehtySarake = new TableColumn<>("Tehty");
+        tehtySarake.setCellValueFactory( cd -> cd.getValue().tehtyProperty());
+        tehtySarake.setCellFactory(CheckBoxTableCell.forTableColumn(tehtySarake));
+        tehtavaTaulu.getColumns().add(tehtySarake);
+
+        TableColumn<Tehtava, String> tekstiSarake = new TableColumn<>("Tehtava");
+        tekstiSarake.setCellValueFactory(cd -> cd.getValue().tekstiProperty());
+        tehtavaTaulu.getColumns().add(tekstiSarake);
 
         lataa();
         tehtavaKentta.setOnAction(actionEvent -> {lisaaTehtava();});
         lisaaTehtavaPainike.setOnAction(actionEvent -> {lisaaTehtava();});
+        poistavalittuPainike.setOnAction(actionEvent -> poistavalittu());
     }
 
-    private void paivitaNakyma() {
-        tekematta.getChildren().clear();
-        tehdyt.getChildren().clear();
-
-        for (Tehtava tehtava : tehtavat){
-            CheckBox cb = luoCheckBox(tehtava);
-            if(tehtava.isTehty()){
-                tehdyt.getChildren().add(cb);
-            }else{
-                tekematta.getChildren().add(cb);
-            }
-
+    private void poistavalittu() {
+        Tehtava valittuTehtava = tehtavaTaulu.getSelectionModel().getSelectedItem();
+        if(valittuTehtava == null){
+            return;
         }
-    }
-
-    private CheckBox luoCheckBox(Tehtava t){
-        CheckBox tehtava = new CheckBox(t.getTeksti());
-        tehtava.setSelected(t.isTehty());
-        tehtava.setOnAction(event ->{
-           tehtavat.remove(t);
-           tehtavat.add(new Tehtava(t.getTeksti(), !t.isTehty()));
-        } );
-        return tehtava;
+        tehtavat.remove(valittuTehtava);
     }
 
 
@@ -84,7 +82,6 @@ public class MainController implements Initializable {
         tehtavat.add(new Tehtava(teksti, false));
         tehtavaKentta.clear();
         tehtavaKentta.requestFocus();
-        tallena();
     }
 
     private void lataa() {
