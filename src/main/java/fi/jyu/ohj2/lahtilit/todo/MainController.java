@@ -1,6 +1,9 @@
 package fi.jyu.ohj2.lahtilit.todo;
 
 import fi.jyu.ohj2.lahtilit.todo.data.Tehtava;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.Node;
@@ -31,45 +34,59 @@ public class MainController implements Initializable {
     @FXML
     private VBox tehdyt;
 
+    private ObservableList<Tehtava> tehtavat = FXCollections.observableArrayList();
+
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
+        tehtavat.addListener((ListChangeListener<Tehtava>) change -> {
+            paivitaNakyma();
+            tallena();
+        });
+
         lataa();
-        tehtavaKentta.setOnAction(actionEvent -> {
-            lisaaTehtava();
-        });
-        lisaaTehtavaPainike.setOnAction(actionEvent -> {
-            lisaaTehtava();
-        });
+        tehtavaKentta.setOnAction(actionEvent -> {lisaaTehtava();});
+        lisaaTehtavaPainike.setOnAction(actionEvent -> {lisaaTehtava();});
     }
+
+    private void paivitaNakyma() {
+        tekematta.getChildren().clear();
+        tehdyt.getChildren().clear();
+
+        for (Tehtava tehtava : tehtavat){
+            CheckBox cb = luoCheckBox(tehtava);
+            if(tehtava.isTehty()){
+                tehdyt.getChildren().add(cb);
+            }else{
+                tekematta.getChildren().add(cb);
+            }
+
+        }
+    }
+
+    private CheckBox luoCheckBox(Tehtava t){
+        CheckBox tehtava = new CheckBox(t.getTeksti());
+        tehtava.setSelected(t.isTehty());
+        tehtava.setOnAction(event ->{
+           tehtavat.remove(t);
+           tehtavat.add(new Tehtava(t.getTeksti(), !t.isTehty()));
+        } );
+        return tehtava;
+    }
+
+
     private void lisaaTehtava(){
         String teksti = tehtavaKentta.getText();
         if (teksti == null || teksti.isBlank()) {
             tehtavaKentta.requestFocus();
             return;
         }
-        tekematta.getChildren().add(luoCheckBox(teksti, false));
+        tehtavat.add(new Tehtava(teksti, false));
         tehtavaKentta.clear();
         tehtavaKentta.requestFocus();
         tallena();
-
-
     }
-    private CheckBox luoCheckBox(String teksti, boolean tehty){
-        CheckBox tehtava = new CheckBox(teksti);
-        tehtava.setSelected(tehty);
-        tehtava.setOnAction(event ->{
-            if (tehtava.isSelected()) {
-                tekematta.getChildren().remove(tehtava);
-                tehdyt.getChildren().add(tehtava);
-            } else{
-                tehdyt.getChildren().remove(tehtava);
-                tekematta.getChildren().add(tehtava);
-            }
-            tallena();
-        } );
-        return tehtava;
-    }
+
     private void lataa() {
         Path path = Path.of("tehtavat.json");
         if(Files.notExists(path)){
@@ -77,23 +94,13 @@ public class MainController implements Initializable {
         }
         try{
             ObjectMapper mapper = new ObjectMapper();
-            List<Tehtava> tehtavat = mapper.readValue(path, new TypeReference<>() {});
-            for(Tehtava t : tehtavat){
-                CheckBox cb = luoCheckBox(t.getTeksti(), t.isTehty());
-                if(t.isTehty()){
-                    tehdyt.getChildren().add(cb);
-                }else{
-                    tekematta.getChildren().add(cb);
-                }
-            }
+            List<Tehtava> kaikiTehtavat = mapper.readValue(path, new TypeReference<>() {});
+            tehtavat.addAll(kaikiTehtavat);
         }catch (JacksonException e){
             IO.println("Virhe" + e.getMessage());
         }
     }
     private void tallena(){
-        List<Tehtava> tehtavat = new ArrayList<>();
-        tehtavat.addAll(haeTehtavat(tekematta));
-        tehtavat.addAll(haeTehtavat(tehdyt));
         ObjectMapper mapper = new ObjectMapper();
         mapper.writeValue(Path.of("tehtavat.json"), tehtavat);
     }

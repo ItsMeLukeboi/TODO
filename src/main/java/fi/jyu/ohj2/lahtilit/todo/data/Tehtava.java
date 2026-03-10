@@ -16,4 +16,12 @@ public class Tehtava {
     public boolean isTehty(){
         return tehty;
     }
+    public boolean setTehty(){return tehty = true;}
+
+
+@Override
+public String toString() {
+    return teksti + ": " + (tehty ? "TEHTY" : "EI TEHTY");
 }
+}
+
