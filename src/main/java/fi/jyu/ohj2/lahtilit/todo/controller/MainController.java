@@ -1,6 +1,7 @@
-package fi.jyu.ohj2.lahtilit.todo;
+package fi.jyu.ohj2.lahtilit.todo.controller;
 
-import fi.jyu.ohj2.lahtilit.todo.data.Tehtava;
+import fi.jyu.ohj2.lahtilit.todo.model.Tehtava;
+import fi.jyu.ohj2.lahtilit.todo.model.Tehtavakokoelma;
 import javafx.beans.Observable;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -8,7 +9,6 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
-import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.CheckBoxTableCell;
 import javafx.scene.layout.VBox;
@@ -31,20 +31,14 @@ public class MainController implements Initializable {
     @FXML
     private Button poistavalittuPainike;
 
-    private ObservableList<Tehtava> tehtavat = FXCollections.observableArrayList(
-            tehtava -> new Observable[] {
-                    tehtava.tehtyProperty()
-            }
-    );
 
+    Tehtavakokoelma tehtavakokoelma = new Tehtavakokoelma();
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-        tehtavat.addListener((ListChangeListener<Tehtava>) change -> {
-            tallena();
-        });
 
-        SortedList<Tehtava> tehtavatlajiteltu = tehtavat.sorted(Comparator.comparing(Tehtava ::isTehty));
+
+        SortedList<Tehtava> tehtavatlajiteltu = tehtavakokoelma.getTehtavat().sorted(Comparator.comparing(Tehtava ::isTehty));
         tehtavaTaulu.setItems(tehtavatlajiteltu);
         tehtavaTaulu.setEditable(true);
 
@@ -58,7 +52,7 @@ public class MainController implements Initializable {
         tekstiSarake.setCellValueFactory(cd -> cd.getValue().tekstiProperty());
         tehtavaTaulu.getColumns().add(tekstiSarake);
 
-        lataa();
+        tehtavakokoelma.lataa();
         tehtavaKentta.setOnAction(actionEvent -> {lisaaTehtava();});
         lisaaTehtavaPainike.setOnAction(actionEvent -> {lisaaTehtava();});
         poistavalittuPainike.setOnAction(actionEvent -> poistavalittu());
@@ -69,42 +63,16 @@ public class MainController implements Initializable {
         if(valittuTehtava == null){
             return;
         }
-        tehtavat.remove(valittuTehtava);
+        tehtavakokoelma.poistatehtava(valittuTehtava);
     }
 
 
     private void lisaaTehtava(){
         String teksti = tehtavaKentta.getText();
-        if (teksti == null || teksti.isBlank()) {
-            tehtavaKentta.requestFocus();
-            return;
-        }
-        tehtavat.add(new Tehtava(teksti, false));
+        tehtavakokoelma.lisaaTehtava(teksti);
         tehtavaKentta.clear();
         tehtavaKentta.requestFocus();
     }
 
-    private void lataa() {
-        Path path = Path.of("tehtavat.json");
-        if(Files.notExists(path)){
-            return;
-        }
-        try{
-            ObjectMapper mapper = new ObjectMapper();
-            List<Tehtava> kaikiTehtavat = mapper.readValue(path, new TypeReference<>() {});
-            tehtavat.addAll(kaikiTehtavat);
-        }catch (JacksonException e){
-            IO.println("Virhe" + e.getMessage());
-        }
-    }
-    private void tallena(){
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.writeValue(Path.of("tehtavat.json"), tehtavat);
-    }
-    private List<Tehtava> haeTehtavat(VBox vbox){
-        return vbox.getChildren().stream()
-                .map(n -> (CheckBox) n)
-                .map(cb -> new Tehtava(cb.getText(),cb.isSelected()))
-                .toList();
-    }
+
 }
