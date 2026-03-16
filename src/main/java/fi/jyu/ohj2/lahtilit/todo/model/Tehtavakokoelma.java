@@ -22,7 +22,8 @@ public class Tehtavakokoelma {
 
             }
     );
-    public Tehtavakokoelma(){
+    public Tehtavakokoelma(Path polku){
+        this.polku = polku;
         tehtavat.addListener((ListChangeListener<Tehtava>) change -> {
             tallena();
         });
@@ -31,14 +32,15 @@ public class Tehtavakokoelma {
         return this.tehtavat;
     }
 
+    private final Path polku;
+
     public void lataa() {
-        Path path = Path.of("tehtavat.json");
-        if(Files.notExists(path)){
+        if(Files.notExists(polku)){
             return;
         }
         try{
             ObjectMapper mapper = new ObjectMapper();
-            List<Tehtava> kaikiTehtavat = mapper.readValue(path, new TypeReference<>() {});
+            List<Tehtava> kaikiTehtavat = mapper.readValue(polku, new TypeReference<>() {});
             tehtavat.addAll(kaikiTehtavat);
         }catch (JacksonException e){
             IO.println("Virhe" + e.getMessage());
@@ -46,7 +48,7 @@ public class Tehtavakokoelma {
     }
     public void tallena(){
         ObjectMapper mapper = new ObjectMapper();
-        mapper.writeValue(Path.of("tehtavat.json"), tehtavat);
+        mapper.writeValue((polku), tehtavat);
     }
     public void poistatehtava(Tehtava tehtava){
         if(tehtava == null){

@@ -17,6 +17,7 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.net.URL;
+import java.nio.file.Path;
 import java.util.*;
 
 public class MainController implements Initializable {
@@ -30,7 +31,7 @@ public class MainController implements Initializable {
     private Button poistavalittuPainike;
 
 
-    Tehtavakokoelma tehtavakokoelma = new Tehtavakokoelma();
+    Tehtavakokoelma tehtavakokoelma = new Tehtavakokoelma(Path.of("tehtavat.json"));
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
